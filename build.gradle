@@ -228,6 +228,10 @@ processResources {
 
 }
 
+tasks.withType(Jar).matching { it.name in ['jar', 'sourcesJar'] }.configureEach {
+    from(files('LICENSE', 'NOTICE')) { into 'META-INF' }
+}
+
 jar {
     manifest {
         def attribute_map = [:]
@@ -235,10 +239,7 @@ jar {
             attribute_map['FMLCorePlugin'] = propertyString('coremod_plugin_class_name')
             if (propertyBool('coremod_includes_mod')) {
                 attribute_map['FMLCorePluginContainsFMLMod'] = true
-                def currentTasks = gradle.startParameter.taskNames
-                if (currentTasks[0] == 'build' || currentTasks[0] == 'prepareObfModsFolder' || currentTasks[0] == 'runObfClient') {
-                    attribute_map['ForceLoadAsMod'] = true
-                }
+                attribute_map['ForceLoadAsMod'] = true
             }
         }
         if (propertyBool('use_access_transformer')) {
@@ -296,6 +297,8 @@ compileTestJava {
 }
 
 test {
+    workingDir layout.buildDirectory.dir('test-work').get().asFile
+    doFirst { workingDir.mkdirs() }
     useJUnitPlatform()
     javaLauncher.set(javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(8)
@@ -355,6 +358,31 @@ tasks.withType(JavaCompile).configureEach {
 tasks.register('cleanroomAfterSync') {
     group 'cleanroom helpers'
     dependsOn 'injectTags', 'generateMixinJson'
+}
+
+// Optional read-only replay against a specific pack's accelerator bytecode.
+tasks.withType(Test).configureEach {
+    ['mods', 'minecraft', 'cleanroom'].each { component ->
+        String key = "laggoggles.directTick.${component}"
+        providers.systemProperty(key).orNull?.with { path -> systemProperty key, path }
+    }
+    if (providers.systemProperty('laggoggles.directTick.mods').isPresent()) outputs.upToDateWhen { false }
+}
+
+// Exercise the same regressions with the JVM actually running the target instance, without starting Minecraft.
+tasks.register('testTargetJvm', Test) {
+    group = 'verification'
+    description = 'Run the profiler tests on -PtargetJavaHome (defaults to the Gradle JVM).'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    def home = providers.gradleProperty('targetJavaHome').orElse(System.getProperty('java.home'))
+    executable = new File(home.get(), "bin/java${System.getProperty('os.name').startsWith('Windows') ? '.exe' : ''}")
+    workingDir layout.buildDirectory.dir('target-test-work').get().asFile
+    doFirst {
+        workingDir.mkdirs()
+        logger.lifecycle("Target JVM tests: ${executable}")
+    }
 }
 
 if (propertyBool('use_modern_java_syntax')) {

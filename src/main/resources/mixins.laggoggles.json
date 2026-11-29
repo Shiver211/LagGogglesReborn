@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "target": "@env(DEFAULT)",
+  "compatibilityLevel": "JAVA_8",
+  "package": "com.shiver.laggoggles.mixin",
+  "refmap": "mixins.laggoggles.refmap.json",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "EventOwner",
+    "MixinASMEventHandler",
+    "MixinWorld",
+    "MixinWorldServer",
+    "MixinNetHandlerPlayServer",
+    "MixinMinecraftServer"
+  ],
+  "client": [
+    "client.MixinEntityRenderer",
+    "client.MixinRenderManager",
+    "client.MixinTileEntityRendererDispatcher"
+  ]
+}

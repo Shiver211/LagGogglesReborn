@@ -1,21 +1,22 @@
-## TemplateDevEnv
-_For Kotlin see [TemplateDevEnvKt](https://github.com/CleanroomMC/TemplateDevEnvKt)_
+# LagGoggles Reborn
 
-Template workspace for modding Minecraft 1.12.2. Licensed under MIT, it is made for public use.
+Minecraft 1.12.2 的 Tick / 渲染耗时分析器。沿用 `laggoggles` 模组 ID、`Insert` 快捷键和旧版服务器配置；不要与原版 LagGoggles 同时安装。**不需要 TickCentral**，也不需要给目标 Cleanroom 实例额外安装一份 Mixin。
 
-This template runs on **Java 25**, **Gradle 9.7.0** + **[RetroFuturaGradle](https://github.com/GTNewHorizons/RetroFuturaGradle) 2.0.3** + **Forge 14.23.5.2847**.
+## 使用
 
-With **coremod and mixin support** that is easy to configure.
+- `Insert` 打开菜单，可在按键绑定里修改。鼠标滚轮调整时长，选择 **WORLD** 或 **FPS**。
+- **WORLD** 在服务端记录实体、方块实体、随机刻、计划刻和 Forge 订阅者。除世界的正常更新外，也识别模组加速器直接调用的 tick 方法；热力图的区块颜色表示区块内被采样方块的合计，不是整区块 tick 耗时。
+- **FPS** 在客户端记录实体与方块实体渲染、客户端事件及实际世界渲染帧数。数字是 CPU 端执行时间，不是显卡执行时间。查看排行、按类型汇总，或在世界中显示颜色与耗时。叠层显示上次结果，不会持续采集。
+- `/laggoggles start 15` 在服务端采集 15 秒；`/laggoggles dump` 把最近一次 WORLD 结果输出到聊天或服务端控制台。非管理员看到的对象由服务器权限和距离限制决定；双击传送需要 `FULL` 权限。
+- 只安装客户端时可分析本地 FPS；要取远程 WORLD 数据，服务器也必须安装。服务器端可单独用命令分析。
 
-### Instructions:
+## 构建
 
-1. Click `use this template` at the top.
-2. Clone the repository that you have created with this template to your local machine.
-3. Make sure IDEA is using Java 25 for Gradle before you sync the project. Verify this by going to IDEA's `Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JVM`.
-4. Open the project folder in IDEA. When prompted, click "Load Gradle Project" as it detects the `build.gradle`, if you weren't prompted, right-click the project's `build.gradle` in IDEA, select `Link Gradle Project`, after completion, hit `Refresh All` in the gradle tab on the right.
-5. Run gradle tasks such as `runClient` and `runServer` in the IDEA gradle tab, or use the auto-imported run configurations like `1. Run Client`.
+```powershell
+# 用 JDK 25 启动 Gradle；RFG 为产物使用 Java 8 字节码。
+.\gradlew.bat build
+# 可选：用实例实际的 JVM 再跑同一套回归，不启动游戏。
+.\gradlew.bat testTargetJvm
+```
 
-### Notes:
-- Dependencies script in [gradle/scripts/dependencies.gradle](gradle/scripts/dependencies.gradle), explanations are commented in the file.
-- Publishing script in [gradle/scripts/publishing.gradle](gradle/scripts/publishing.gradle).
-- When writing Mixins on IntelliJ, it is advisable to use latest [MinecraftDev Fork for RetroFuturaGradle](https://github.com/eigenraven/MinecraftDev/releases).
+上游：Terminator_NL 的 LagGoggles。

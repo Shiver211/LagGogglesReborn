@@ -23,3 +23,6 @@ build
 # other
 eclipse
 run
+refer
+# Local Forge development output
+/logs/
