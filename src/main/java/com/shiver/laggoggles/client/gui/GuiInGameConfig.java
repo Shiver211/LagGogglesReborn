@@ -1,6 +1,6 @@
 package com.shiver.laggoggles.client.gui;
 
-import com.shiver.laggoggles.Main;
+import com.shiver.laggoggles.LagGoggles;
 import com.shiver.laggoggles.client.ClientConfig;
 
 import net.minecraft.client.gui.GuiScreen;
@@ -15,7 +15,7 @@ public class GuiInGameConfig extends GuiConfig {
                 parent,
                 new ConfigElement(ClientConfig.getConfiguration().getCategory(Configuration.CATEGORY_GENERAL))
                         .getChildElements(),
-                Main.MODID_LOWER,
+                LagGoggles.MODID_LOWER,
                 "client",
                 false,
                 false,

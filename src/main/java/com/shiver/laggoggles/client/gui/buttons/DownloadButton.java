@@ -1,6 +1,6 @@
 package com.shiver.laggoggles.client.gui.buttons;
 
-import com.shiver.laggoggles.Main;
+import com.shiver.laggoggles.LagGoggles;
 import com.shiver.laggoggles.client.ServerDataPacketHandler;
 import com.shiver.laggoggles.util.Perms;
 import net.minecraft.client.Minecraft;
@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DownloadButton extends GuiButton {
-    private static final ResourceLocation ICON = new ResourceLocation(Main.MODID_LOWER, "download.png");
+    private static final ResourceLocation ICON = new ResourceLocation(LagGoggles.MODID_LOWER, "download.png");
 
     private final GuiScreen parent;
 

@@ -1,6 +1,6 @@
 package com.shiver.laggoggles.command;
 
-import com.shiver.laggoggles.Main;
+import com.shiver.laggoggles.LagGoggles;
 import com.shiver.laggoggles.packet.ObjectData;
 import com.shiver.laggoggles.profiler.ProfileResult;
 import com.shiver.laggoggles.server.ServerProfiling;
@@ -48,7 +48,7 @@ public class LagGogglesCommand extends CommandBase {
     }
 
     private void help(ICommandSender sender) {
-        say(sender, TextFormatting.GRAY + "Running LagGoggles version: " + TextFormatting.GREEN + Main.VERSION);
+        say(sender, TextFormatting.GRAY + "Running LagGoggles version: " + TextFormatting.GREEN + LagGoggles.VERSION);
         String url = "https://minecraft.curseforge.com/projects/laggoggles";
         TextComponentString link = new TextComponentString(TextFormatting.BLUE + url);
         link.getStyle().setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url));

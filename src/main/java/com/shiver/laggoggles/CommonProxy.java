@@ -26,7 +26,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class CommonProxy {
     public static final SimpleNetworkWrapper NETWORK_WRAPPER =
-            NetworkRegistry.INSTANCE.newSimpleChannel(Main.MODID);
+            NetworkRegistry.INSTANCE.newSimpleChannel(LagGoggles.MODID);
 
     public void preinit(FMLPreInitializationEvent event) {}
 

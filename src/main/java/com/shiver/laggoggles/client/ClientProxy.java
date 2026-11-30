@@ -1,7 +1,7 @@
 package com.shiver.laggoggles.client;
 
 import com.shiver.laggoggles.CommonProxy;
-import com.shiver.laggoggles.Main;
+import com.shiver.laggoggles.LagGoggles;
 import com.shiver.laggoggles.client.gui.GuiProfile;
 import com.shiver.laggoggles.client.gui.KeyHandler;
 import com.shiver.laggoggles.client.gui.LagOverlayGui;
@@ -38,7 +38,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preinit(FMLPreInitializationEvent event) {
         super.preinit(event);
-        ClientConfig.load(new File(event.getModConfigurationDirectory(), Main.MODID + "-client.cfg"));
+        ClientConfig.load(new File(event.getModConfigurationDirectory(), LagGoggles.MODID + "-client.cfg"));
     }
 
     @Override
@@ -48,7 +48,7 @@ public class ClientProxy extends CommonProxy {
         ClientRegistry.registerKeyBinding(new KeyHandler(
                 "Profile GUI",
                 Keyboard.KEY_INSERT,
-                Main.MODID,
+                LagGoggles.MODID,
                 GuiProfile::open));
         MinecraftForge.EVENT_BUS.register(this);
     }
@@ -58,7 +58,7 @@ public class ClientProxy extends CommonProxy {
         NetworkManager manager = event.getManager();
         NetworkDispatcher dispatcher = NetworkDispatcher.get(manager);
         boolean supported = event.isLocal()
-                || (dispatcher != null && dispatcher.getModList().containsKey(Main.MODID_LOWER));
+                || (dispatcher != null && dispatcher.getModList().containsKey(LagGoggles.MODID_LOWER));
         new RunInClientThread(() -> {
             if (!manager.isChannelOpen()) {
                 return;

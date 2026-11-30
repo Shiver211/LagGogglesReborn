@@ -1,6 +1,6 @@
 package com.shiver.laggoggles.server;
 
-import com.shiver.laggoggles.Main;
+import com.shiver.laggoggles.LagGoggles;
 import com.shiver.laggoggles.util.Perms;
 import net.minecraftforge.common.config.Config;
 import net.minecraftforge.common.config.ConfigManager;
@@ -9,7 +9,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
-@Config(modid = Main.MODID_LOWER, name = Main.MODID + "-server")
+@Config(modid = LagGoggles.MODID_LOWER, name = LagGoggles.MODID + "-server")
 public class ServerConfig {
     @Config.Comment(
             "What's the permission level available to non-operators (Normal players)?\n"
@@ -46,12 +46,12 @@ public class ServerConfig {
     @Config.Comment("How often can normal users request the latest scan result in seconds?")
     public static int NON_OPS_REQUEST_LAST_SCAN_DATA_TIMEOUT = 30;
 
-    @Mod.EventBusSubscriber(modid = Main.MODID_LOWER, value = Side.CLIENT)
+    @Mod.EventBusSubscriber(modid = LagGoggles.MODID_LOWER, value = Side.CLIENT)
     public static class ConfigurationHolder {
         @SubscribeEvent
         public static void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
-            if (event.getModID().equals(Main.MODID_LOWER)) {
-                ConfigManager.sync(Main.MODID_LOWER, Config.Type.INSTANCE);
+            if (event.getModID().equals(LagGoggles.MODID_LOWER)) {
+                ConfigManager.sync(LagGoggles.MODID_LOWER, Config.Type.INSTANCE);
             }
         }
     }

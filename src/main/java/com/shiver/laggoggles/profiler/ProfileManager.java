@@ -1,6 +1,6 @@
 package com.shiver.laggoggles.profiler;
 
-import com.shiver.laggoggles.Main;
+import com.shiver.laggoggles.LagGoggles;
 import com.shiver.laggoggles.api.event.LagGogglesEvent;
 import com.shiver.laggoggles.packet.ObjectData;
 import com.shiver.laggoggles.util.ThreadChecker;
@@ -154,7 +154,7 @@ public final class ProfileManager {
             for (ObjectData row : snapshot.getData()) {
                 kinds.merge(row.type, 1, Integer::sum);
             }
-            Main.LOGGER.info(
+            LagGoggles.LOGGER.info(
                     "{} scan: {} ticks, {} frames, rows={}",
                     type, snapshot.getTickCount(), snapshot.getTotalFrames(), kinds);
             if (asyncEvent) {
@@ -172,7 +172,7 @@ public final class ProfileManager {
                 publish();
             }
         }
-        Main.LOGGER.error("Cannot finish {} scan", type, ex);
+        LagGoggles.LOGGER.error("Cannot finish {} scan", type, ex);
         scan.result.completeExceptionally(ex);
     }
 
@@ -190,7 +190,7 @@ public final class ProfileManager {
         try {
             MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException ex) {
-            Main.LOGGER.error("Profile result listener failed", ex);
+            LagGoggles.LOGGER.error("Profile result listener failed", ex);
         }
     }
 

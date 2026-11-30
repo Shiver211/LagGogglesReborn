@@ -1,6 +1,6 @@
 package com.shiver.laggoggles.client.gui;
 
-import com.shiver.laggoggles.Main;
+import com.shiver.laggoggles.LagGoggles;
 import com.shiver.laggoggles.client.ClientProxy;
 import com.shiver.laggoggles.client.ClientText;
 import com.shiver.laggoggles.client.ServerDataPacketHandler;
@@ -225,7 +225,7 @@ public class GuiProfile extends GuiScreen {
                 ProfileManager.LAST_PROFILE_RESULT.set(result);
                 LagOverlayGui.show(result);
             } else {
-                Main.LOGGER.warn("FPS profiling failed", error);
+                LagGoggles.LOGGER.warn("FPS profiling failed", error);
                 notice("laggoggles.profile.failed");
             }
             update();

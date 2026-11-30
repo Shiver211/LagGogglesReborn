@@ -1,6 +1,6 @@
 package com.shiver.laggoggles.client.gui;
 
-import com.shiver.laggoggles.Main;
+import com.shiver.laggoggles.LagGoggles;
 
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -65,7 +65,7 @@ final class OverlayRenderer {
         } catch (RuntimeException | LinkageError error) {
             if (!matrixFailureLogged) {
                 matrixFailureLogged = true;
-                Main.LOGGER.warn(
+                LagGoggles.LOGGER.warn(
                         "Cannot read the heat overlay camera matrices; using Minecraft geometry without projected labels",
                         error);
             }
@@ -136,7 +136,7 @@ final class OverlayRenderer {
                 }
             } catch (RuntimeException | LinkageError error) {
                 shaderUnavailable = true;
-                Main.LOGGER.warn("Heat overlay shader path failed; using Minecraft's tessellator", error);
+                LagGoggles.LOGGER.warn("Heat overlay shader path failed; using Minecraft's tessellator", error);
             }
         }
         if (!tessellatorUnavailable) {
@@ -145,7 +145,7 @@ final class OverlayRenderer {
             } catch (RuntimeException | LinkageError error) {
                 tessellatorUnavailable = true;
                 tessellator = null;
-                Main.LOGGER.warn("Minecraft's heat overlay geometry path failed", error);
+                LagGoggles.LOGGER.warn("Minecraft's heat overlay geometry path failed", error);
             }
         }
     }

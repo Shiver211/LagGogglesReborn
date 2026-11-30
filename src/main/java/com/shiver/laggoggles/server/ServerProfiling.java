@@ -1,7 +1,7 @@
 package com.shiver.laggoggles.server;
 
 import com.shiver.laggoggles.CommonProxy;
-import com.shiver.laggoggles.Main;
+import com.shiver.laggoggles.LagGoggles;
 import com.shiver.laggoggles.packet.SPacketMessage;
 import com.shiver.laggoggles.packet.SPacketProfileStatus;
 import com.shiver.laggoggles.packet.SPacketServerData;
@@ -118,7 +118,7 @@ public final class ServerProfiling {
         });
 
         if (error != null) {
-            Main.LOGGER.warn("WORLD profiling failed", error);
+            LagGoggles.LOGGER.warn("WORLD profiling failed", error);
         }
         ProfileResult result = completed && error == null ? ProfileManager.latestWorld() : null;
         EntityPlayerMP player = RunInServerThread.currentPlayer(requester);

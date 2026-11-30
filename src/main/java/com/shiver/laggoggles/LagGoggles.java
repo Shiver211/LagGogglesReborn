@@ -12,14 +12,13 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 @Mod(
-        modid = Main.MODID_LOWER,
+        modid = LagGoggles.MODID_LOWER,
         name = Tags.MOD_NAME,
         version = Tags.VERSION,
         acceptableRemoteVersions = "*",
         guiFactory = "com.shiver.laggoggles.client.gui.GuiInGameConfigFactory"
 )
-public final class Main {
-    // Old integrations, channel names and configuration paths depend on these identifiers.
+public final class LagGoggles {
     public static final String MODID = "LagGoggles";
     public static final String MODID_LOWER = "laggoggles";
     public static final String VERSION = Tags.VERSION;
