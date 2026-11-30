@@ -1,5 +1,8 @@
 package com.shiver.laggoggles.mixin;
 
+import com.shiver.laggoggles.target.TargetMonitor;
+import com.shiver.laggoggles.target.TargetRecording;
+
 import com.shiver.laggoggles.extra.DirectTickHooks;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -32,11 +35,13 @@ abstract class MixinWorldServer {
     private void laggoggles$tickScheduledBlock(Block block, World world, BlockPos pos, IBlockState state, Random rand,
                                                Operation<Void> original) {
         long start = DirectTickHooks.beginBlock(block, world, pos);
+        TargetRecording target = TargetMonitor.block(block, world, pos);
         boolean throwing = true;
         try {
             original.call(block, world, pos, state, rand);
             throwing = false;
         } finally {
+            TargetRecording.end(target);
             if (start != 0) {
                 DirectTickHooks.endBlock(start, throwing);
             }
@@ -56,11 +61,13 @@ abstract class MixinWorldServer {
     private void laggoggles$tickRandomBlock(Block block, World world, BlockPos pos, IBlockState state, Random rand,
                                             Operation<Void> original) {
         long start = DirectTickHooks.beginBlock(block, world, pos);
+        TargetRecording target = TargetMonitor.block(block, world, pos);
         boolean throwing = true;
         try {
             original.call(block, world, pos, state, rand);
             throwing = false;
         } finally {
+            TargetRecording.end(target);
             if (start != 0) {
                 DirectTickHooks.endBlock(start, throwing);
             }

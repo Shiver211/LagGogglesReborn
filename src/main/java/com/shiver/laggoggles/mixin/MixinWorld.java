@@ -1,5 +1,8 @@
 package com.shiver.laggoggles.mixin;
 
+import com.shiver.laggoggles.target.TargetMonitor;
+import com.shiver.laggoggles.target.TargetRecording;
+
 import com.shiver.laggoggles.extra.DirectTickHooks;
 import com.shiver.laggoggles.profiler.Samples;
 
@@ -40,9 +43,11 @@ abstract class MixinWorld {
     )
     private void laggoggles$tickEntity(Entity entity, Operation<Void> original) {
         long start = isRemote ? 0 : Samples.beginWorld();
+        TargetRecording target = TargetMonitor.object(entity, false);
         try {
             original.call(entity);
         } finally {
+            TargetRecording.end(target);
             if (start != 0) {
                 Samples.entity(start, entity);
             }
@@ -58,9 +63,11 @@ abstract class MixinWorld {
     )
     private void laggoggles$tickPassenger(Entity entity, Operation<Void> original) {
         long start = isRemote ? 0 : Samples.beginWorld();
+        TargetRecording target = TargetMonitor.object(entity, false);
         try {
             original.call(entity);
         } finally {
+            TargetRecording.end(target);
             if (start != 0) {
                 Samples.entity(start, entity);
             }
@@ -76,9 +83,11 @@ abstract class MixinWorld {
     )
     private void laggoggles$tickTile(ITickable tickable, Operation<Void> original) {
         long start = isRemote ? 0 : Samples.beginWorld();
+        TargetRecording target = TargetMonitor.object(tickable, false);
         try {
             original.call(tickable);
         } finally {
+            TargetRecording.end(target);
             if (start != 0) {
                 Samples.tile(start, (TileEntity) tickable);
             }
@@ -98,11 +107,13 @@ abstract class MixinWorld {
     private void laggoggles$tickBlockImmediately(Block block, World world, BlockPos pos, IBlockState state, Random rand,
                                                  Operation<Void> original) {
         long start = world.isRemote ? 0 : DirectTickHooks.beginBlock(block, world, pos);
+        TargetRecording target = TargetMonitor.block(block, world, pos);
         boolean throwing = true;
         try {
             original.call(block, world, pos, state, rand);
             throwing = false;
         } finally {
+            TargetRecording.end(target);
             if (start != 0) {
                 DirectTickHooks.endBlock(start, throwing);
             }

@@ -3,6 +3,8 @@ package com.shiver.laggoggles.client.gui;
 import com.shiver.laggoggles.LagGoggles;
 import com.shiver.laggoggles.client.ClientProxy;
 import com.shiver.laggoggles.client.ClientText;
+import com.shiver.laggoggles.client.TargetClient;
+import com.shiver.laggoggles.target.TargetBinding;
 import com.shiver.laggoggles.client.ServerDataPacketHandler;
 import com.shiver.laggoggles.client.gui.buttons.DownloadButton;
 import com.shiver.laggoggles.client.gui.buttons.OptionsButton;
@@ -35,13 +37,18 @@ public class GuiProfile extends GuiScreen {
 
     private static long worldRequestDeadline;
     private static CompletableFuture<ProfileResult> fpsScan;
-    private static final QuickText FPS_HINT = new QuickText(() -> I18n.format("laggoggles.overlay.fps_running"));
+    private static long fpsSecondsLeft = -1;
+    private static final QuickText FPS_HINT = new QuickText(() -> I18n.format("laggoggles.overlay.fps_running", fpsSecondsLeft));
+    private static final QuickText WORLD_HINT = new QuickText(() -> I18n.format("laggoggles.overlay.world_running",
+            Math.max(0L, worldSecondsLeft(System.currentTimeMillis())), PROFILING_PLAYER));
 
     private ProfileButton profile;
     private GuiButton toggle;
     private GuiButton analyze;
     private DownloadButton download;
     private boolean expandProfileButton;
+    private final TargetBinding locked = TargetClient.crosshair(Minecraft.getMinecraft());
+    private GuiButton monitor, targetResult;
     public int seconds = 30;
 
     public static void open() {
@@ -60,12 +67,15 @@ public class GuiProfile extends GuiScreen {
 
     public static void onServerReply() {
         worldRequestDeadline = 0;
+        updateCountdowns();
         update();
     }
 
     public static void reset() {
         fpsScan = null;
+        fpsSecondsLeft = -1;
         FPS_HINT.hide();
+        WORLD_HINT.hide();
         PROFILING_PLAYER = null;
         PROFILE_END_TIME = 0;
         MESSAGE = null;
@@ -77,7 +87,20 @@ public class GuiProfile extends GuiScreen {
         return ServerDataPacketHandler.RECEIVED_RESULT
                 && ServerDataPacketHandler.PERMISSION.allows(Perms.Permission.START)
                 && ServerDataPacketHandler.MAX_SECONDS > 0
-                && (PROFILING_PLAYER == null || System.currentTimeMillis() >= PROFILE_END_TIME);
+                && worldSecondsLeft(System.currentTimeMillis()) < 0;
+    }
+
+    static long worldSecondsLeft(long now) {
+        if (PROFILING_PLAYER == null || now >= PROFILE_END_TIME) return -1;
+        return (PROFILE_END_TIME - now + 999L) / 1000L;
+    }
+
+    public static void updateCountdowns() {
+        fpsSecondsLeft = ProfileManager.fpsSecondsLeft(System.nanoTime());
+        if (fpsSecondsLeft >= 0) FPS_HINT.show();
+        else FPS_HINT.hide();
+        if (worldSecondsLeft(System.currentTimeMillis()) >= 0) WORLD_HINT.show();
+        else WORLD_HINT.hide();
     }
 
     @Override
@@ -85,12 +108,15 @@ public class GuiProfile extends GuiScreen {
         int centerX = width / 2;
         int centerY = height / 2;
 
-        profile = addButton(new ProfileButton(0, centerX - 112, centerY - 31, 200));
-        download = addButton(new DownloadButton(this, 3, centerX + 92, centerY - 31));
-        toggle = addButton(new GuiButton(4, centerX - 112, centerY - 4, 224, 20, ""));
+        profile = addButton(new ProfileButton(0, centerX - 112, centerY - 43, 200));
+        download = addButton(new DownloadButton(this, 3, centerX + 92, centerY - 43));
+        toggle = addButton(new GuiButton(4, centerX - 112, centerY - 17, 224, 20, ""));
         analyze = addButton(new GuiButton(
-                5, centerX - 112, centerY + 22, 224, 20, I18n.format("laggoggles.profile.analyze")));
-        addButton(new OptionsButton(6, centerX - 112, centerY + 48, 224));
+                5, centerX - 112, centerY + 9, 224, 20, I18n.format("laggoggles.profile.analyze")));
+        addButton(new OptionsButton(6, centerX - 112, centerY + 35, 224));
+        monitor = addButton(new GuiButton(7, centerX - 112, centerY + 61, 158, 20, ""));
+        targetResult = addButton(new GuiButton(8, centerX + 49, centerY + 61, 63, 20,
+                I18n.format("laggoggles.target.result")));
         refreshButtons();
     }
 
@@ -100,15 +126,15 @@ public class GuiProfile extends GuiScreen {
 
         int center = height / 2;
         drawCenteredString(
-                fontRenderer, I18n.format("laggoggles.profile.title"), width / 2, center - 62, 0xFFFFFF);
+                fontRenderer, I18n.format("laggoggles.profile.title"), width / 2, center - 74, 0xFFFFFF);
         drawCenteredString(
-                fontRenderer, I18n.format("laggoggles.profile.duration_hint"), width / 2, center - 47, 0xCCCCCC);
+                fontRenderer, I18n.format("laggoggles.profile.duration_hint"), width / 2, center - 59, 0xCCCCCC);
         if (ClientProxy.isWaitingForServer()) {
             drawCenteredString(
-                    fontRenderer, I18n.format("laggoggles.profile.checking_server"), width / 2, center + 81, 0xCCCCCC);
+                    fontRenderer, I18n.format("laggoggles.profile.checking_server"), width / 2, center + 88, 0xCCCCCC);
         } else if (!ServerDataPacketHandler.RECEIVED_RESULT) {
             drawCenteredString(
-                    fontRenderer, I18n.format("laggoggles.profile.client_only"), width / 2, center + 81, 0xCCCCCC);
+                    fontRenderer, I18n.format("laggoggles.profile.client_only"), width / 2, center + 88, 0xCCCCCC);
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);
@@ -126,14 +152,15 @@ public class GuiProfile extends GuiScreen {
         }
 
         String status = null;
+        long worldSeconds = worldSecondsLeft(System.currentTimeMillis());
         if (MESSAGE != null && getSecondsLeftForMessage() >= 0) {
             status = ClientText.serverMessage(MESSAGE.message);
-        } else if (fpsScan != null || ProfileManager.isRunning(ScanType.FPS)) {
-            status = I18n.format("laggoggles.profile.fps_running");
+        } else if (fpsSecondsLeft >= 0) {
+            status = I18n.format("laggoggles.profile.fps_running", fpsSecondsLeft);
         } else if (worldRequestDeadline > System.currentTimeMillis()) {
             status = I18n.format("laggoggles.profile.sending");
-        } else if (PROFILING_PLAYER != null && System.currentTimeMillis() < PROFILE_END_TIME) {
-            status = I18n.format("laggoggles.profile.world_running", PROFILING_PLAYER, timeLeft(PROFILE_END_TIME));
+        } else if (worldSeconds >= 0) {
+            status = I18n.format("laggoggles.profile.world_running", PROFILING_PLAYER, worldSeconds);
         }
 
         profile.enabled = status == null;
@@ -144,6 +171,13 @@ public class GuiProfile extends GuiScreen {
                 ? I18n.format("laggoggles.profile.duration", seconds)
                 : fontRenderer.trimStringToWidth(status, 192);
         profile.updateButtons(seconds);
+
+        boolean monitoring = TargetClient.last != null && TargetClient.last.running();
+        monitor.enabled = locked != null && !monitoring && !ClientProxy.isWaitingForServer();
+        targetResult.enabled = TargetClient.last != null;
+        monitor.displayString = fontRenderer.trimStringToWidth(monitoring ? I18n.format("laggoggles.target.running")
+                : locked == null ? I18n.format("laggoggles.target.aim")
+                : I18n.format("laggoggles.target.start", TargetClient.label(locked)), 150);
 
         download.enabled = ServerDataPacketHandler.RECEIVED_RESULT
                 && ServerDataPacketHandler.PERMISSION.allows(Perms.Permission.GET);
@@ -208,7 +242,7 @@ public class GuiProfile extends GuiScreen {
         NetHandlerPlayClient connection = mc.getConnection();
         fpsScan = future;
         LagOverlayGui.hide();
-        FPS_HINT.show();
+        updateCountdowns();
         mc.displayGuiScreen(null);
 
         future.whenComplete((result, error) -> new RunInClientThread(() -> {
@@ -217,7 +251,7 @@ public class GuiProfile extends GuiScreen {
                 return;
             }
             fpsScan = null;
-            FPS_HINT.hide();
+            updateCountdowns();
             if (mc.getConnection() != connection || mc.world == null) {
                 return;
             }
@@ -232,14 +266,18 @@ public class GuiProfile extends GuiScreen {
         }));
     }
 
-    private static void notice(String translationKey) {
+    private static void menuNotice(String translationKey) {
         MESSAGE = new SPacketMessage(translationKey);
         MESSAGE_END_TIME = System.currentTimeMillis() + 3000;
+        update();
+    }
+
+    private static void notice(String translationKey) {
+        menuNotice(translationKey);
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.player != null) {
             mc.player.sendMessage(new TextComponentTranslation(translationKey));
         }
-        update();
     }
 
     @Override
@@ -275,6 +313,11 @@ public class GuiProfile extends GuiScreen {
                     mc.displayGuiScreen(new GuiScanResultsWorld(result));
                 }
             }
+        } else if (button == monitor) {
+            if (TargetClient.start(locked, seconds)) mc.displayGuiScreen(null);
+            else menuNotice("laggoggles.target.invalid");
+        } else if (button == targetResult) {
+            mc.displayGuiScreen(new GuiTargetResult(this, TargetClient.last));
         } else if (button == download) {
             ClientProxy.send(new CPacketRequestResult());
         } else if (button.id == 6) {

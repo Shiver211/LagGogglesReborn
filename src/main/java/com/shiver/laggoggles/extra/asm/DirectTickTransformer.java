@@ -30,6 +30,8 @@ public final class DirectTickTransformer implements IClassTransformer {
             + "Lnet/minecraft/block/state/IBlockState;Ljava/util/Random;)V";
     private static final String SAMPLES = "com/shiver/laggoggles/profiler/Samples";
     private static final String HOOKS = "com/shiver/laggoggles/extra/DirectTickHooks";
+    private static final String TARGET = "com/shiver/laggoggles/target/TargetMonitor";
+    private static final String RECORDING = "com/shiver/laggoggles/target/TargetRecording";
     private static final String PREFIX = "laggoggles$directTick$";
 
     private enum Kind {
@@ -258,6 +260,17 @@ public final class DirectTickTransformer implements IClassTransformer {
             b.visitMethodInsn(INVOKESTATIC, SAMPLES, "beginWorld", "()J", false);
         }
         b.visitVarInsn(LSTORE, start);
+        b.visitVarInsn(ALOAD, 0);
+        if (k == Kind.BLOCK_TICK) {
+            b.visitVarInsn(ALOAD, 1);
+            b.visitVarInsn(ALOAD, 2);
+            b.visitMethodInsn(INVOKESTATIC, TARGET, "block",
+                    "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)L" + RECORDING + ";", false);
+        } else {
+            b.visitInsn(ICONST_0);
+            b.visitMethodInsn(INVOKESTATIC, TARGET, "object", "(Ljava/lang/Object;Z)L" + RECORDING + ";", false);
+        }
+        b.visitVarInsn(ASTORE, start + 2);
         Label from = new Label();
         Label to = new Label();
         Label failed = new Label();
@@ -276,17 +289,20 @@ public final class DirectTickTransformer implements IClassTransformer {
         finish(b, start, k, false);
         b.visitInsn(RETURN);
         b.visitLabel(failed);
-        Object[] locals = new Object[start + 1];
+        Object[] locals = new Object[start + 2];
         Arrays.fill(locals, 0, start, "java/lang/Object");
         locals[start] = LONG;
+        locals[start + 1] = RECORDING;
         b.visitFrame(F_NEW, locals.length, locals, 1, new Object[] { "java/lang/Throwable" });
         finish(b, start, k, true); // Original Throwable stays on stack for ATHROW.
         b.visitInsn(ATHROW);
-        b.visitMaxs(6, start + 2); // Throwable + long + receiver + two boolean operands (or 5 block operands).
+        b.visitMaxs(6, start + 3); // Throwable + long + receiver + two boolean operands (or 5 block operands).
         return b;
     }
 
     private static void finish(MethodNode b, int start, Kind k, boolean throwing) {
+        b.visitVarInsn(ALOAD, start + 2);
+        b.visitMethodInsn(INVOKESTATIC, RECORDING, "end", "(L" + RECORDING + ";)V", false);
         b.visitVarInsn(LLOAD, start);
         if (k == Kind.BLOCK_TICK) {
             b.visitInsn(throwing ? ICONST_1 : ICONST_0);

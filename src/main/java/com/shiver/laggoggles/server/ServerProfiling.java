@@ -36,24 +36,8 @@ public final class ServerProfiling {
 
     public static void start(MinecraftServer server, ICommandSender sender, int seconds, boolean sendResultPacket)
             throws CommandException {
-        Perms.Permission permission = require(sender, START);
-        if (seconds <= 0) {
-            throw new CommandException("Profile time must be positive.");
-        }
-        if (permission != FULL && seconds > ServerConfig.NON_OPS_MAX_PROFILE_TIME) {
-            throw new CommandException("Profile time is too long! You can profile up to "
-                    + ServerConfig.NON_OPS_MAX_PROFILE_TIME + " seconds.");
-        }
-        if (activeScan != null || ProfileManager.isRunning(ScanType.WORLD)) {
-            throw new CommandException("Profiler is already running.");
-        }
-
         EntityPlayerMP player = Perms.getPlayer(sender);
-        long now = System.nanoTime();
-        boolean useCooldown = player != null && permission != FULL;
-        if (useCooldown) {
-            checkCooldown(START_COOLDOWN, player, ServerConfig.NON_OPS_PROFILE_COOL_DOWN_SECONDS, now);
-        }
+        checkStart(sender, seconds);
 
         CompletableFuture<ProfileResult> future;
         try {
@@ -63,9 +47,8 @@ public final class ServerProfiling {
         } catch (IllegalStateException e) {
             throw new CommandException("Profiler is already running.");
         }
-        if (useCooldown) {
-            START_COOLDOWN.mark(player.getUniqueID(), now);
-        }
+        long now = System.nanoTime();
+        markStart(player, now);
 
         ActiveScan scan = new ActiveScan(sender.getName(), seconds, now);
         activeScan = scan;
@@ -78,6 +61,31 @@ public final class ServerProfiling {
         });
         future.whenComplete((result, error) -> RunInServerThread.execute(server, () ->
                 finish(server, scan, sender, requester, sendResultPacket, result != null, error)));
+    }
+
+    static void checkStart(ICommandSender sender, int seconds) throws CommandException {
+        Perms.Permission permission = require(sender, START);
+        if (seconds <= 0) {
+            throw new CommandException("Profile time must be positive.");
+        }
+        if (permission != FULL && seconds > ServerConfig.NON_OPS_MAX_PROFILE_TIME) {
+            throw new CommandException("Profile time is too long! You can profile up to "
+                    + ServerConfig.NON_OPS_MAX_PROFILE_TIME + " seconds.");
+        }
+        if (activeScan != null || ProfileManager.isRunning(ScanType.WORLD) || TargetServer.running()) {
+            throw new CommandException("Profiler is already running.");
+        }
+
+        EntityPlayerMP player = Perms.getPlayer(sender);
+        long now = System.nanoTime();
+        boolean useCooldown = player != null && permission != FULL;
+        if (useCooldown) {
+            checkCooldown(START_COOLDOWN, player, ServerConfig.NON_OPS_PROFILE_COOL_DOWN_SECONDS, now);
+        }
+    }
+
+    static void markStart(EntityPlayerMP player, long now) {
+        if (player != null && Perms.getPermission(player) != FULL) START_COOLDOWN.mark(player.getUniqueID(), now);
     }
 
     public static ProfileResult requestResult(ICommandSender sender) throws CommandException {

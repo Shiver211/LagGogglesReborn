@@ -1,5 +1,8 @@
 package com.shiver.laggoggles.mixin.client;
 
+import com.shiver.laggoggles.target.TargetMonitor;
+import com.shiver.laggoggles.target.TargetRecording;
+
 import com.shiver.laggoggles.profiler.Samples;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -26,9 +29,11 @@ abstract class MixinTileEntityRendererDispatcher {
                                        double z, float partialTicks, int destroyStage, float alpha,
                                        Operation<Void> original) {
         long start = Samples.beginFrame();
+        TargetRecording target = TargetMonitor.object(tile, true);
         try {
             original.call(renderer, tile, x, y, z, partialTicks, destroyStage, alpha);
         } finally {
+            TargetRecording.end(target);
             if (start != 0) {
                 Samples.renderedTile(start, tile);
             }
@@ -49,9 +54,11 @@ abstract class MixinTileEntityRendererDispatcher {
                                            double z, float partialTicks, int destroyStage, float alpha,
                                            BufferBuilder buffer, Operation<Void> original) {
         long start = Samples.beginFrame();
+        TargetRecording target = TargetMonitor.object(tile, true);
         try {
             original.call(renderer, tile, x, y, z, partialTicks, destroyStage, alpha, buffer);
         } finally {
+            TargetRecording.end(target);
             if (start != 0) {
                 Samples.renderedTile(start, tile);
             }

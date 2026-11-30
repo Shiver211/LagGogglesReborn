@@ -84,6 +84,7 @@ public class ClientProxy extends CommonProxy {
         serverAdvertised = false;
         probes = 0;
         probeDelay = 0;
+        TargetClient.reset();
         GuiProfile.reset();
         ProfileManager.resetClient();
         ServerDataPacketHandler.reset();
@@ -99,6 +100,8 @@ public class ClientProxy extends CommonProxy {
                 || mc.player == null) {
             return;
         }
+        GuiProfile.updateCountdowns();
+        TargetClient.tick(mc);
         if (!isWaitingForServer() || probeDelay-- > 0) {
             return;
         }

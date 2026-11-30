@@ -12,6 +12,7 @@ public class ServerDataPacketHandler implements IMessageHandler<SPacketServerDat
     public static boolean SERVER_HAS_RESULT;
     public static int MAX_SECONDS = Integer.MAX_VALUE;
     public static boolean RECEIVED_RESULT;
+    public static boolean TARGET_MONITOR;
     public static boolean NON_OPS_CAN_SEE_EVENT_SUBSCRIBERS;
 
     static void reset() {
@@ -19,6 +20,7 @@ public class ServerDataPacketHandler implements IMessageHandler<SPacketServerDat
         SERVER_HAS_RESULT = false;
         MAX_SECONDS = Integer.MAX_VALUE;
         RECEIVED_RESULT = false;
+        TARGET_MONITOR = false;
         NON_OPS_CAN_SEE_EVENT_SUBSCRIBERS = false;
     }
 
@@ -30,6 +32,7 @@ public class ServerDataPacketHandler implements IMessageHandler<SPacketServerDat
             MAX_SECONDS = PERMISSION == Perms.Permission.FULL ? Integer.MAX_VALUE : message.maxProfileTime;
             NON_OPS_CAN_SEE_EVENT_SUBSCRIBERS = message.canSeeEventSubScribers;
             RECEIVED_RESULT = true;
+            TARGET_MONITOR = message.targetMonitor;
             GuiProfile.update();
         });
         return null;

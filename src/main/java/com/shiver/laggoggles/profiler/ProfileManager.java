@@ -70,6 +70,14 @@ public final class ProfileManager {
         return worldResult;
     }
 
+    /** -1 when idle; otherwise the remaining observation time rounded up to whole seconds. */
+    public static long fpsSecondsLeft(long now) {
+        Recording r = Samples.frames;
+        if (r == null) return -1;
+        long remaining = Math.max(0L, r.duration - Math.max(0L, now - r.start));
+        return TimeUnit.NANOSECONDS.toSeconds(remaining + TimeUnit.SECONDS.toNanos(1) - 1);
+    }
+
     public static ProfileResult latest() {
         ProfileResult display = LAST_PROFILE_RESULT.get();
         if (display == null || ThreadChecker.getThreadType() == TimingManager.EventTimings.ThreadType.SERVER) {

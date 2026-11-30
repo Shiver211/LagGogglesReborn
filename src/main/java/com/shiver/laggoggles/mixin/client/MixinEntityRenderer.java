@@ -1,6 +1,7 @@
 package com.shiver.laggoggles.mixin.client;
 
 import com.shiver.laggoggles.profiler.Samples;
+import com.shiver.laggoggles.target.TargetMonitor;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
@@ -23,6 +24,7 @@ abstract class MixinEntityRenderer {
     private void laggoggles$countDrawnFrame(float partialTicks, long nanoTime, CallbackInfo ci) {
         if (!mc.skipRenderWorld) {
             Samples.frame();
+            TargetMonitor.CLIENT.frame();
         }
     }
 }

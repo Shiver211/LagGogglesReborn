@@ -1,5 +1,6 @@
 package com.shiver.laggoggles;
 
+import com.shiver.laggoggles.client.TargetClient;
 import com.shiver.laggoggles.client.MessagePacketHandler;
 import com.shiver.laggoggles.client.ProfileStatusHandler;
 import com.shiver.laggoggles.client.ScanResultHandler;
@@ -41,6 +42,7 @@ public class CommonProxy {
             registerClientbound((message, ctx) -> null, SPacketProfileStatus.class, 1);
             registerClientbound((message, ctx) -> null, SPacketServerData.class, 2);
             registerClientbound((message, ctx) -> null, SPacketMessage.class, 4);
+            registerClientbound((message, ctx) -> null, SPacketTarget.class, 10);
         }
 
         RequestDataHandler requestData = new RequestDataHandler();
@@ -51,6 +53,9 @@ public class CommonProxy {
         NETWORK_WRAPPER.registerMessage(
                 new TeleportToTileEntityRequestHandler(), CPacketRequestTileEntityTeleport.class, 7, Side.SERVER);
         NETWORK_WRAPPER.registerMessage(new RequestResultHandler(), CPacketRequestResult.class, 8, Side.SERVER);
+        TargetServer target = new TargetServer();
+        NETWORK_WRAPPER.registerMessage(target, CPacketTarget.class, 9, Side.SERVER);
+        MinecraftForge.EVENT_BUS.register(target);
         MinecraftForge.EVENT_BUS.register(requestData);
     }
 
@@ -66,6 +71,7 @@ public class CommonProxy {
             registerClientbound(new ProfileStatusHandler(), SPacketProfileStatus.class, 1);
             registerClientbound(new ServerDataPacketHandler(), SPacketServerData.class, 2);
             registerClientbound(new MessagePacketHandler(), SPacketMessage.class, 4);
+            registerClientbound(new TargetClient(), SPacketTarget.class, 10);
         }
     }
 
@@ -89,6 +95,7 @@ public class CommonProxy {
     }
 
     public void serverStopped() {
+        TargetServer.reset();
         ServerProfiling.reset();
         RequestDataHandler.clearPlayers();
     }

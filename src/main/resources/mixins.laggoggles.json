@@ -12,6 +12,7 @@
     "EventOwner",
     "MixinASMEventHandler",
     "MixinWorld",
+    "MixinChunk",
     "MixinWorldServer",
     "MixinNetHandlerPlayServer",
     "MixinMinecraftServer"

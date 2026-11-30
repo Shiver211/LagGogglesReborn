@@ -359,7 +359,7 @@ public class LagOverlayGui {
             if (!RENDERER.hasGeometryPath()) {
                 title = I18n.format("laggoggles.overlay.labels_only", title);
             }
-            font.drawStringWithShadow(title, (width - font.getStringWidth(title)) / 2f, 5, 0xFFFFFF);
+            font.drawStringWithShadow(title, (width - font.getStringWidth(title)) / 2f, QuickText.nextRowY(font), 0xFFFFFF);
         }
     }
 

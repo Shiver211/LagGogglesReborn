@@ -30,6 +30,20 @@ class SamplesTest {
     }
 
     @Test
+    void fpsCountdownUsesOnlyTheFrameRecordingWindow() {
+        long second = TimeUnit.SECONDS.toNanos(1);
+        Samples.world = new Recording(0, 30 * second);
+        assertEquals(-1, ProfileManager.fpsSecondsLeft(0));
+        Samples.frames = new Recording(0, 5 * second);
+        assertEquals(5, ProfileManager.fpsSecondsLeft(1));
+        assertEquals(4, ProfileManager.fpsSecondsLeft(second));
+        assertEquals(1, ProfileManager.fpsSecondsLeft(5 * second - 1));
+        assertEquals(0, ProfileManager.fpsSecondsLeft(6 * second));
+        Samples.frames = null;
+        assertEquals(-1, ProfileManager.fpsSecondsLeft(6 * second));
+    }
+
+    @Test
     void renderFramesAndServerTicksStayOnTheirOwnSession() {
         Recording world = new Recording(System.nanoTime(), TimeUnit.SECONDS.toNanos(15));
         Samples.world = world;
