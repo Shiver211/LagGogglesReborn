@@ -17,6 +17,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -34,6 +35,7 @@ import java.util.UUID;
 public class LagOverlayGui {
     private static final int RADIUS = 192;
     private static final double RANGE_SQ = RADIUS * RADIUS;
+    private static final int LABEL_BACKGROUND_ALPHA = 0xB0000000;
     private static final OverlayRenderer RENDERER = new OverlayRenderer();
     private static LagOverlayGui instance;
 
@@ -45,6 +47,7 @@ public class LagOverlayGui {
     private final List<BlockMark> activeBlocks = new ArrayList<>();
     private final List<ChunkMark> activeChunks = new ArrayList<>();
     private final List<Label> labels = new ArrayList<>();
+    private final Label hoveredLabel = new Label();
     private final float[] projected = new float[2];
 
     private WorldClient world;
@@ -62,20 +65,17 @@ public class LagOverlayGui {
             return;
         }
         instance = new LagOverlayGui(result);
-        MinecraftForge.EVENT_BUS.register(instance);
     }
 
     public static void destroy() {
-        if (instance == null) {
-            return;
-        }
-        MinecraftForge.EVENT_BUS.unregister(instance);
+        hide();
         instance = null;
     }
 
     public static void show() {
-        if (instance != null) {
+        if (instance != null && !instance.showing) {
             instance.showing = true;
+            MinecraftForge.EVENT_BUS.register(instance);
         }
     }
 
@@ -90,9 +90,11 @@ public class LagOverlayGui {
     }
 
     public static void hide() {
-        if (instance != null) {
+        if (isShowing()) {
             instance.showing = false;
+            MinecraftForge.EVENT_BUS.unregister(instance);
             instance.newLabels = false;
+            instance.setWorld(null);
         }
     }
 
@@ -139,17 +141,17 @@ public class LagOverlayGui {
         return byDimension.computeIfAbsent(data.getValue(ObjectData.Entry.WORLD_ID), key -> new DimensionRows());
     }
 
-    private void syncWorld() {
-        if (mc.world == world) {
+    private void setWorld(WorldClient next) {
+        if (world == next) {
             return;
         }
-        world = mc.world;
+        world = next;
         rows = world == null ? null : byDimension.get(world.provider.getDimension());
         lastCenter = null;
         activeBlocks.clear();
         activeChunks.clear();
         activeEntities.clear();
-        // Bootstrap once per client world. Later entity arrivals are tracked as events.
+        // Rebind on first display, after a hide, or on a world change; then track arrivals by event.
         if (rows != null && !rows.entities.isEmpty()) {
             for (Entity entity : world.loadedEntityList) {
                 track(entity);
@@ -177,10 +179,10 @@ public class LagOverlayGui {
 
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
+        if (!showing || event.phase != TickEvent.Phase.END) {
             return;
         }
-        syncWorld();
+        setWorld(mc.world);
         if (world != null && !activeEntities.isEmpty()) {
             activeEntities.values().removeIf(mark -> world.getEntityByID(mark.entity.getEntityId()) != mark.entity);
         }
@@ -219,11 +221,12 @@ public class LagOverlayGui {
     public void drawWorld(RenderWorldLastEvent event) {
         newLabels = false;
         labelCount = 0;
+        hoveredLabel.background = 0;
         Entity view = mc.getRenderViewEntity();
         if (!showing || view == null) {
             return;
         }
-        syncWorld();
+        setWorld(mc.world);
         if (rows == null) {
             return;
         }
@@ -256,6 +259,9 @@ public class LagOverlayGui {
         RENDERER.beginFrame();
         boolean drawGeometry = RENDERER.hasGeometryPath();
         float flash = (float) (0.5625 + 0.4375 * Math.sin(System.nanoTime() * 1e-9 * 2.0));
+        RayTraceResult hit = mc.objectMouseOver;
+        BlockPos hitPos = hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK ? hit.getBlockPos() : null;
+        Entity hitEntity = hit != null && hit.typeOfHit == RayTraceResult.Type.ENTITY ? hit.entityHit : null;
 
         for (BlockMark mark : activeBlocks) {
             double dx = mark.pos.getX() - x;
@@ -267,7 +273,7 @@ public class LagOverlayGui {
             if (drawGeometry && mark.heat > 1) {
                 RENDERER.triangles.box(dx, dy, dz, mark.rgb, Math.min(mark.heat / 100f, flash));
             }
-            label(dx + 0.5, dy + 0.5, dz + 0.5, mark.text, 0);
+            label(dx + 0.5, dy + 0.5, dz + 0.5, mark.text, mark.rgb, mark.pos.equals(hitPos));
         }
 
         if (drawGeometry) {
@@ -300,7 +306,7 @@ public class LagOverlayGui {
                 RENDERER.lines.point(dx, dy + height, dz, mark.rgb, 0.6f);
             }
             String text = mob.isDead ? mark.text + " (" + mob.getName() + ')' : mark.text;
-            label(dx, dy + height, dz, text, 0xB0000000 | mark.rgb);
+            label(dx, dy + height, dz, text, mark.rgb, mob == hitEntity);
         }
 
         if (drawGeometry) {
@@ -317,18 +323,23 @@ public class LagOverlayGui {
         return previous + (current - previous) * part;
     }
 
-    private void label(double x, double y, double z, String text, int background) {
+    private void label(double x, double y, double z, String text, int rgb, boolean hovered) {
         if (!RENDERER.project(x, y, z, projected)) {
             return;
         }
-        if (labelCount == labels.size()) {
-            labels.add(new Label());
+        Label label;
+        if (hovered) {
+            label = hoveredLabel;
+        } else {
+            if (labelCount == labels.size()) {
+                labels.add(new Label());
+            }
+            label = labels.get(labelCount++);
         }
-        Label label = labels.get(labelCount++);
         label.x = projected[0];
         label.y = projected[1];
         label.text = text;
-        label.background = background;
+        label.background = hovered ? LABEL_BACKGROUND_ALPHA | rgb : 0;
     }
 
     @SubscribeEvent
@@ -342,16 +353,10 @@ public class LagOverlayGui {
         try (HudDrawState ignored = new HudDrawState()) {
             if (newLabels) {
                 for (int i = 0; i < labelCount; i++) {
-                    Label label = labels.get(i);
-                    int textWidth = font.getStringWidth(label.text);
-                    int x = Math.round(width * label.x) - textWidth / 2;
-                    int y = Math.round(height * label.y) - font.FONT_HEIGHT / 2;
-                    if (label.background != 0) {
-                        Gui.drawRect(x - 1, y - 1, x + textWidth + 1, y + font.FONT_HEIGHT, label.background);
-                        font.drawString(label.text, x, y, 0x101010);
-                    } else {
-                        font.drawStringWithShadow(label.text, x, y, 0xDDDDDD);
-                    }
+                    labels.get(i).draw(font, width, height);
+                }
+                if (hoveredLabel.background != 0) {
+                    hoveredLabel.draw(font, width, height);
                 }
                 newLabels = false;
             }
@@ -427,5 +432,17 @@ public class LagOverlayGui {
         float y;
         int background;
         String text;
+
+        void draw(FontRenderer font, int width, int height) {
+            int textWidth = font.getStringWidth(text);
+            int left = Math.round(width * x) - textWidth / 2;
+            int top = Math.round(height * y) - font.FONT_HEIGHT / 2;
+            if (background == 0) {
+                font.drawStringWithShadow(text, left, top, 0xDDDDDD);
+            } else {
+                Gui.drawRect(left - 1, top - 1, left + textWidth + 1, top + font.FONT_HEIGHT, background);
+                font.drawString(text, left, top, 0x101010);
+            }
+        }
     }
 }
