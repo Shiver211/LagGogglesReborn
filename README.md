@@ -1,16 +1,14 @@
 # LagGoggles Reborn
 
-Minecraft 1.12.2 的 Tick / 渲染耗时分析器。沿用 `laggoggles` 模组 ID、`Insert` 快捷键和旧版服务器配置；不要与原版 LagGoggles 同时安装。**不需要 TickCentral**，也不需要给目标 Cleanroom 实例额外安装一份 Mixin。
+Minecraft 1.12.2 的 Tick / 渲染耗时分析器。LagGoggles 的重置版。**不再需要前置 TickCentral**。
 
 ## 使用
 
-- `Insert` 打开菜单，可在按键绑定里修改。鼠标滚轮调整时长，选择 **WORLD** 或 **FPS**。采集时屏幕顶部中央显示剩余秒数；多个监控同时运行时分行显示。
-- **WORLD** 在服务端记录实体、方块实体、随机刻、计划刻和 Forge 订阅者。除世界的正常更新外，也识别模组加速器直接调用的 tick 方法；热力图的区块颜色表示区块内被采样方块的合计，不是整区块 tick 耗时。
-- **FPS** 在客户端记录实体与方块实体渲染、客户端事件及实际世界渲染帧数。数字是 CPU 端执行时间，不是显卡执行时间。查看排行、按类型汇总，或在世界中显示颜色与耗时。叠层显示上次结果，不会持续采集。
-- **准心目标**：对准实体或方块按 `Insert`，将鼠标移到时长按钮上滚动调整（默认 30 秒），点击「监控：目标名」。开始后无需一直瞄准。屏幕顶部中央显示目标和倒计时，完成后自动打开报告，不发送聊天消息；也可在菜单里重看「目标报告」。报告中可分别查看客户端逻辑、客户端渲染、服务端逻辑的次数、总耗时、单次峰值和每刻/帧均值。点击蓝色栈行展开。
-- 调用耗时按主线程回调的实际经过时间计量；热点栈每 5 ms 尝试采样，只归于采样期间仍在执行的目标回调，不表示精确的函数耗时。未命中栈不代表零耗时。普通方块无独立渲染回调时不分摊区块渲染；客户端与服务端各自计时，窗口起点可能相差网络延迟。目标卸载或替换会提前结束对应端的监控。
-- 服务端目标监控需要兼容版本和 `START` 权限，沿用 WORLD 时长与冷却限制；只有发起者收到报告，旧服仍可采集客户端数据。
-- `/laggoggles start 15` 在服务端采集 15 秒；`/laggoggles dump` 把最近一次 WORLD 结果输出到聊天或服务端控制台。非管理员看到的对象由服务器权限和距离限制决定；双击传送需要 `FULL` 权限。
+- `Insert` 打开菜单，可在按键绑定里修改。鼠标滚轮调整时长，选择 **WORLD** 或 **FPS**。
+- **WORLD** 在服务端记录实体、方块实体、随机刻、计划刻和 Forge 订阅者。除世界的正常更新外，也识别模组加速器直接调用的 tick 方法；热力图的区块颜色表示区块内被采样方块的合计。
+- **FPS** 在客户端记录实体与方块实体渲染、客户端事件及实际世界渲染帧数。
+- **准心目标**：对准实体或方块按 `Insert`，将鼠标移到时长按钮上滚动调整，点击「监控：目标名」。开始后无需一直瞄准。屏幕顶部中央显示目标和倒计时，完成后自动打开报告，报告中可分别查看客户端逻辑、客户端渲染、服务端逻辑的次数、总耗时、单次峰值和每刻/帧均值。
+- `/laggoggles start 15` 在服务端采集 15 秒；`/laggoggles dump` 把最近一次 WORLD 结果输出到聊天或服务端控制台。
 - 只安装客户端时可分析本地 FPS；要取远程 WORLD 数据，服务器也必须安装。服务器端可单独用命令分析。
 
 ## 构建
@@ -22,4 +20,26 @@ Minecraft 1.12.2 的 Tick / 渲染耗时分析器。沿用 `laggoggles` 模组 I
 .\gradlew.bat testTargetJvm
 ```
 
-上游：Terminator_NL 的 LagGoggles。
+---
+
+# LagGoggles Reborn
+
+A Minecraft 1.12.2 tick/render performance profiler and a reborn edition of LagGoggles. **TickCentral is no longer required.**
+
+## Usage
+
+- Press `Insert` to open the menu. The keybind can be changed in the Controls menu. Use the mouse wheel to adjust the duration, then choose **WORLD** or **FPS**.
+- **WORLD** records entities, tile entities, random ticks, scheduled ticks, and Forge subscribers on the server. In addition to normal world updates, it detects tick methods called directly by modded tick accelerators. In the heatmap, each chunk's color represents the combined total of the sampled blocks inside that chunk.
+- **FPS** records entity and tile entity rendering, client events, and actual world render frames on the client.
+- **Crosshair target**: Aim at an entity or block and press `Insert`, move the mouse over the duration button and use the mouse wheel to adjust it, then click "Monitor: Target Name". It is not necessary to keep aiming at the target after profiling starts. The target name and countdown are shown in the top center of the screen. When profiling finishes, the report opens automatically; the report separately shows the client logic, client rendering, and server logic counts, total time, peak time per call, and average per tick/frame.
+- Run `/laggoggles start 15` on the server to collect 15 seconds of data; run `/laggoggles dump` to output the most recent WORLD result to chat or the server console.
+- With only the client installed, you can analyze local FPS. To retrieve remote WORLD data, the mod must also be installed on the server. Server-side profiling can be performed independently with commands.
+
+## Building
+
+```powershell
+# Start Gradle with JDK 25; RFG produces Java 8 bytecode for artifacts.
+.\gradlew.bat build
+# Optional: run the same regression suite with the JVM from the current instance without starting the game.
+.\gradlew.bat testTargetJvm
+```
