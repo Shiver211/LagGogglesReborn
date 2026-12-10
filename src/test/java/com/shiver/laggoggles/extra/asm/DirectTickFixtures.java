@@ -248,6 +248,12 @@ public class DirectTickFixtures {
         }
     }
 
+    public static class FfdHooks {
+        public static void updateBlockTickWithWaterlogging(Block b, World w, Pos p, State s, Random r) {
+            b.updateTick(w, p, s, r);
+        }
+    }
+
     public static class OpaqueWatch {
         public static void face(Object t) {
             ((Tickable) t).update();
@@ -293,6 +299,23 @@ public class DirectTickFixtures {
 
     // Called reflectively inside the fixture loader; not instrumented itself (acts as the test driver).
     public static class Scenarios {
+        public static void ffdDispatch() {
+            Probe.reset();
+            Block b = new Block();
+            World w = new World();
+            Pos p = new Pos(7);
+            // WorldServer wraps FFD's static dispatch; the transformer also sees its inner call.
+            long start = DirectTickHooks.beginBlock(b, w, p);
+            try {
+                FfdHooks.updateBlockTickWithWaterlogging(b, w, p, null, null);
+            } finally {
+                DirectTickHooks.endBlock(start, false);
+            }
+            assertEquals(Arrays.asList(b), Probe.calls);
+            assertEquals(Arrays.asList(w), Probe.targets);
+            assertEquals(Arrays.asList(p), Probe.positions);
+        }
+
         public static void targets() {
             Probe.reset();
             Smeltery tile = new Smeltery();

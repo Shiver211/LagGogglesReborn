@@ -24,12 +24,23 @@ abstract class MixinWorldServer {
                     "tickUpdates(Z)Z",
                     "updateBlockTick(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;II)V"
             },
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/block/Block;updateTick(Lnet/minecraft/world/World;"
-                            + "Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;"
-                            + "Ljava/util/Random;)V"
-            ),
+            at = {
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/block/Block;updateTick(Lnet/minecraft/world/World;"
+                                    + "Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/state/IBlockState;"
+                                    + "Ljava/util/Random;)V"
+                    ),
+                    // FFD replaces both vanilla calls; its static arguments include the block receiver.
+                    @At(
+                            value = "INVOKE",
+                            target = "Lxy177/farmersfuturedelight/core/FFDGameplayHooks;"
+                                    + "updateBlockTickWithWaterlogging(Lnet/minecraft/block/Block;"
+                                    + "Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;"
+                                    + "Lnet/minecraft/block/state/IBlockState;Ljava/util/Random;)V",
+                            remap = false
+                    )
+            },
             require = 2
     )
     private void laggoggles$tickScheduledBlock(Block block, World world, BlockPos pos, IBlockState state, Random rand,

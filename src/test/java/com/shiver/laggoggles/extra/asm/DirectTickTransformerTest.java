@@ -61,7 +61,7 @@ public class DirectTickTransformerTest {
             names.put(FIX + simple[i], real[i]);
         }
         String modFixtures = "SubTickable Machine Plain Riding OnlySuper ChainBlock Watch OpaqueWatch "
-                + "Decoy Unrelated Overload WrongDesc Quiet Scenarios";
+                + "Decoy Unrelated Overload WrongDesc Quiet Scenarios FfdHooks";
         for (String n : modFixtures.split(" ")) {
             names.put(FIX + n, MOD + n);
         }
@@ -156,7 +156,7 @@ public class DirectTickTransformerTest {
     private static void runScenario(boolean mcp, String method) throws Throwable {
         Map<String, byte[]> bytes = fixture(mcp);
         DirectTickTransformer t = transformer(mcp, bytes, new HashMap<>());
-        for (String simple : Arrays.asList("Watch", "Riding", "ChainBlock")) {
+        for (String simple : Arrays.asList("Watch", "Riding", "ChainBlock", "FfdHooks")) {
             String n = MOD + simple;
             byte[] input = bytes.get(n);
             byte[] out = t.transform(null, n.replace('/', '.'), input);
@@ -192,6 +192,12 @@ public class DirectTickTransformerTest {
     void blockIdentityIncludesWorldAndStablePosition() throws Throwable {
         runScenario(true, "blockScopes");
         runScenario(false, "blockScopes");
+    }
+
+    @Test
+    void ffdStaticDispatchAndItsTransformedInnerCallAreSampledOnce() throws Throwable {
+        runScenario(true, "ffdDispatch");
+        runScenario(false, "ffdDispatch");
     }
 
     private static ClassReader noVisitor(byte[] data) {
